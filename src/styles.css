@@ -407,32 +407,14 @@
    Projectors wash out dark, low-contrast palettes: blacks turn grey and pale tints vanish.
    This mode switches to a bright canvas with deep, saturated inks and no translucent haze. */
 html.projector {
-  --ink: oklch(0.95 0.008 90);
-  --background: oklch(0.985 0.005 90);
-  --foreground: oklch(0.16 0.04 258);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0.04 258);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0.04 258);
-  --primary: oklch(0.56 0.17 50);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.91 0.02 258);
-  --secondary-foreground: oklch(0.16 0.04 258);
-  --muted: oklch(0.93 0.015 258);
-  --muted-foreground: oklch(0.33 0.04 258);
-  --accent: oklch(0.48 0.15 155);
-  --accent-foreground: oklch(0.99 0 0);
-  --destructive: oklch(0.52 0.22 27);
-  --led: oklch(0.47 0.17 250);
-  --heat: oklch(0.55 0.21 35);
-  --border: oklch(0.16 0.04 258 / 28%);
-  --input: oklch(0.16 0.04 258 / 30%);
-  --ring: oklch(0.56 0.17 50);
-  --gradient-card: linear-gradient(160deg, oklch(1 0 0), oklch(0.97 0.006 90));
-  --gradient-slide: linear-gradient(180deg, oklch(0.99 0.004 90), oklch(0.955 0.01 90));
-  --shadow-glow: 0 0 0 3px color-mix(in oklab, var(--primary) 45%, transparent);
-  --shadow-glow-save: 0 0 0 3px color-mix(in oklab, var(--accent) 45%, transparent);
-  --shadow-card: 0 14px 34px -18px oklch(0.16 0.04 258 / 0.45);
+  /* Same "electric night" colours, just pushed for contrast: brighter text, bolder accents, firmer edges. */
+  --foreground: oklch(0.99 0.008 90);
+  --card-foreground: oklch(0.99 0.008 90);
+  --muted-foreground: oklch(0.88 0.025 250);
+  --primary: oklch(0.86 0.18 80);
+  --accent: oklch(0.82 0.18 160);
+  --led: oklch(0.86 0.1 225);
+  --border: oklch(1 0 0 / 22%);
 }
 html.projector .glass-card { border-width: 2px; }
 html.projector .aurora,
@@ -468,6 +450,6 @@ html.projector .glass-card::after { display: none; }
 
 /* Photo backdrops must never compete with text on a projector screen. */
 .slide-content :is(.slide-title, .slide-title-lg, .slide-subtitle) { text-shadow: 0 2px 18px color-mix(in oklab, var(--background) 85%, transparent); }
-html.projector .backdrop-overlay { background: color-mix(in oklab, var(--background) 82%, transparent); }
+html.projector .backdrop-overlay { background: color-mix(in oklab, var(--background) 86%, transparent); }
 html.projector .ken-burns { filter: saturate(1.1) contrast(1.05); }
 .slide-content :is(.text-gradient-energy, .text-gradient-save, .text-gradient-waste) { text-shadow: none; }
