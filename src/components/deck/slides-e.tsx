@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Cable, Gamepad2, Lightbulb, RotateCcw } from "lucide-react";
 import { Kicker, SlideLayout, delay } from "./SlideLayout";
 import { cn } from "@/lib/utils";
@@ -97,29 +97,80 @@ export function solveCircuit(mode: Mode, broken: boolean[], U = SOURCE_U): Circu
   return { r, i, bulbs: broken.map((b, j) => st(j === 0 ? i : b ? 0 : i / k)) };
 }
 
-const fmt = (x: number, d = 2) => (Number.isFinite(x) ? String(+x.toFixed(d)) : "∞");
-
-function Wire({ v = false, len }: { v?: boolean; len: number }) {
-  return <div className="rounded-full bg-energy" style={v ? { width: 8, height: len } : { height: 8, width: len }} />;
+/** The lab circuit: an empty socket is an open branch, and an open switch stops everything. */
+export function labCircuit(mode: Mode, filled: boolean[], switchOn: boolean): Circuit {
+  if (!switchOn) return off(filled.length);
+  return solveCircuit(mode, filled.map((f) => !f));
 }
 
-function BulbCell({ idx, s, broken, onToggle, size }: { idx: number; s: BulbState; broken: boolean; onToggle: () => void; size: number }) {
+const fmt = (x: number, d = 2) => (Number.isFinite(x) ? String(+x.toFixed(d)) : "∞");
+const flowDur = (amps: number) => `${Math.max(0.18, 1.4 / amps)}s`;
+
+function Wire({ v = false, len, amps = 0 }: { v?: boolean; len: number; amps?: number }) {
   return (
-    <button onClick={onToggle} aria-label={`Լամպ ${idx + 1}`} className="flex items-center gap-3">
-      <Bulb level={Math.min(1, s.p / P_NOM)} broken={broken} size={size} />
-      <div className="slide-num w-[150px] text-left text-[22px] leading-tight">
+    <div
+      className={cn("wire shrink-0", v && "wire-v", amps > 0 && "wire-flow")}
+      style={{ ...(v ? { width: 8, height: len } : { height: 8, width: len }), ["--flow-dur" as string]: flowDur(amps) }}
+    />
+  );
+}
+
+/** Bulb with light rays; `pop` replays the screw-in animation when the bulb is placed. */
+function LitBulb({ level, size }: { level: number; size: number }) {
+  return (
+    <div className="relative" style={{ width: size, height: size * 1.35 }}>
+      {level > 0 && (
+        <svg className="spin-slow pointer-events-none absolute" viewBox="0 0 200 200" aria-hidden
+          style={{ width: size * 2.2, height: size * 2.2, left: -size * 0.6, top: -size * 0.7, opacity: 0.25 + level * 0.75 }}>
+          {Array.from({ length: 12 }, (_, k) => (
+            <line key={k} x1="100" y1="22" x2="100" y2="6" className="stroke-primary" strokeWidth="5" strokeLinecap="round" transform={`rotate(${k * 30} 100 100)`} />
+          ))}
+        </svg>
+      )}
+      <div key={level > 0 ? "on" : "off"} className={cn(level > 0 && "bulb-flicker")}>
+        <Bulb level={level} size={size} />
+      </div>
+    </div>
+  );
+}
+
+type DragSrc = "tray" | number;
+
+function Socket({ idx, s, has, size, target, onGrab, onTap }: {
+  idx: number; s: BulbState; has: boolean; size: number; target: boolean;
+  onGrab: (e: React.PointerEvent, from: DragSrc) => void; onTap: (i: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <button
+        data-socket={idx}
+        aria-label={has ? `Լամպ ${idx + 1}՝ հանել` : `Վարդակ ${idx + 1}՝ դնել լամպ`}
+        onClick={() => onTap(idx)}
+        onPointerDown={has ? (e) => onGrab(e, idx) : undefined}
+        className={cn("relative flex touch-none select-none flex-col items-center justify-end rounded-2xl transition-colors",
+          has ? "cursor-grab" : "cursor-pointer border-[3px] border-dashed border-muted-foreground/60",
+          target && "socket-target border-primary bg-primary/15")}
+        style={{ width: size + 16, height: size * 1.35 + 16 }}
+      >
+        {has ? (
+          <div className="bulb-in"><LitBulb level={Math.min(1, s.p / P_NOM)} size={size} /></div>
+        ) : (
+          <div className="mb-2 h-[22px] w-[36px] rounded-md bg-muted-foreground/60" />
+        )}
+      </button>
+      <div className="slide-num w-[140px] text-left text-[22px] font-semibold leading-tight">
         <div className="font-bold text-led">L{idx + 1}</div>
         <div>U = {fmt(s.u)} Վ</div>
         <div>I = {fmt(s.i)} Ա</div>
         <div>P = {fmt(s.p, 1)} Վտ</div>
       </div>
-    </button>
+    </div>
   );
 }
 
 function Battery() {
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex shrink-0 flex-col items-center">
       <div className="flex items-center gap-2">
         <div className="h-[90px] w-[10px] rounded bg-foreground" />
         <div className="h-[50px] w-[10px] rounded bg-foreground/70" />
@@ -129,84 +180,199 @@ function Battery() {
   );
 }
 
-function ParallelGroup({ ids, c, broken, toggle, size }: { ids: number[]; c: Circuit; broken: boolean[]; toggle: (i: number) => void; size: number }) {
+/** Knife switch: the lever swings down onto the contact when closed. */
+function KnifeSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
-    <div className="flex items-stretch">
-      <Wire v len={0} />
-      <div className="flex flex-col justify-center gap-3 border-x-[8px] border-primary px-0 py-1">
-        {ids.map((i) => (
-          <div key={i} className="flex items-center">
-            <Wire len={40} />
-            <BulbCell idx={i} s={c.bulbs[i]!} broken={!!broken[i]} onToggle={() => toggle(i)} size={size} />
-            <Wire len={20} />
-          </div>
-        ))}
-      </div>
+    <button onClick={onToggle} aria-pressed={on} aria-label="Անջատիչ" className="flex shrink-0 flex-col items-center">
+      <svg width="130" height="90" viewBox="0 0 130 90" aria-hidden>
+        <circle cx="16" cy="60" r="10" className="fill-foreground" />
+        <circle cx="114" cy="60" r="10" className={on ? "fill-primary" : "fill-foreground"} />
+        <g style={{ transform: `rotate(${on ? 0 : -38}deg)`, transformOrigin: "16px 60px", transition: "transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1)" }}>
+          <rect x="12" y="55" width="104" height="10" rx="5" className={on ? "fill-primary" : "fill-muted-foreground"} />
+          <rect x="100" y="40" width="10" height="22" rx="4" className="fill-destructive" />
+        </g>
+      </svg>
+      <span className={cn("slide-chrome rounded-full px-4 py-1 font-bold", on ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
+        {on ? "ՄԻԱՑՎԱԾ" : "ԱՆՋԱՏՎԱԾ"}
+      </span>
+    </button>
+  );
+}
+
+function ParallelGroup({ ids, c, filled, size, target, onGrab, onTap }: {
+  ids: number[]; c: Circuit; filled: boolean[]; size: number; target: number | null;
+  onGrab: (e: React.PointerEvent, from: DragSrc) => void; onTap: (i: number) => void;
+}) {
+  const live = c.i > 0;
+  return (
+    <div className={cn("flex flex-col justify-center gap-2 border-x-[8px] py-1 transition-colors", live ? "border-primary" : "border-muted-foreground/45")}>
+      {ids.map((i) => (
+        <div key={i} className="flex items-center">
+          <Wire len={34} amps={c.bulbs[i]!.i} />
+          <Socket idx={i} s={c.bulbs[i]!} has={!!filled[i]} size={size} target={target === i} onGrab={onGrab} onTap={onTap} />
+          <Wire len={16} amps={c.bulbs[i]!.i} />
+        </div>
+      ))}
     </div>
   );
 }
 
-/* Interactive circuit lab: series, parallel or mixed, with real U, I, P per bulb */
+/* Interactive circuit lab: drag bulbs into sockets, flip the switch, read real U, I, P per bulb */
 export function BulbGameSlide() {
   const [mode, setMode] = useState<Mode>("series");
-  const [broken, setBroken] = useState<boolean[]>([false, false, false]);
-  const c = solveCircuit(mode, broken);
-  const toggle = (i: number) => setBroken(broken.map((x, j) => (j === i ? !x : x)));
-  const choose = (m: Mode) => { setMode(m); if (m === "mixed" && broken.length < 3) setBroken([false, false, false]); };
+  const [filled, setFilled] = useState<boolean[]>([false, false, false]);
+  const [on, setOn] = useState(false);
+  const [drag, setDrag] = useState<{ from: DragSrc; x: number; y: number } | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+
+  const c = labCircuit(mode, filled, on);
+  const loose = filled.filter((f) => !f).length;
+  const n = filled.length;
+
+  const toLocal = (cx: number, cy: number) => {
+    const el = boxRef.current!;
+    const r = el.getBoundingClientRect();
+    const k = r.width / el.offsetWidth || 1;
+    return { x: (cx - r.left) / k, y: (cy - r.top) / k };
+  };
+  const socketAt = (cx: number, cy: number): number | null => {
+    for (const el of document.elementsFromPoint(cx, cy)) {
+      const v = (el as HTMLElement).dataset?.["socket"];
+      if (v !== undefined) return Number(v);
+    }
+    return null;
+  };
+
+  const grab = (e: React.PointerEvent, from: DragSrc) => {
+    e.preventDefault();
+    e.stopPropagation();
+    start.current = { x: e.clientX, y: e.clientY, moved: false };
+    setDrag({ from, ...toLocal(e.clientX, e.clientY) });
+  };
+
+  useEffect(() => {
+    if (!drag) return;
+    const move = (e: PointerEvent) => {
+      const s0 = start.current;
+      if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 6) s0.moved = true;
+      setDrag((d) => (d ? { ...d, ...toLocal(e.clientX, e.clientY) } : d));
+      const t = socketAt(e.clientX, e.clientY);
+      setTarget(t !== null && !filled[t] ? t : null);
+    };
+    const up = (e: PointerEvent) => {
+      const moved = start.current?.moved;
+      const t = socketAt(e.clientX, e.clientY);
+      if (moved) {
+        setFilled((f) => {
+          const next = [...f];
+          if (typeof drag.from === "number") next[drag.from] = false;
+          if (t !== null && !f[t]) next[t] = true;
+          return next;
+        });
+      }
+      setDrag(null);
+      setTarget(null);
+      // The click that follows this pointerup must still see `moved`; clear it afterwards.
+      setTimeout(() => { start.current = null; }, 0);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  });
+
+  // Tap: an empty socket takes a bulb from the tray; a full one gives it back.
+  const tap = (i: number) => {
+    if (start.current?.moved) return;
+    setFilled((f) => {
+      if (!f[i] && !f.some((x) => !x)) return f;
+      return f.map((x, j) => (j === i ? !x : x));
+    });
+  };
+  const choose = (m: Mode) => setMode(m);
+  const setCount = (k: number) => { setFilled(Array(k).fill(false)); setOn(false); };
   const btn = (active: boolean) =>
-    cn("rounded-full border px-7 py-3 text-[26px] font-bold transition-colors",
-      active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary/40 text-foreground hover:bg-secondary");
-  const ids = broken.map((_, i) => i);
-  const size = mode !== "series" && broken.length > 3 ? 56 : 70;
+    cn("rounded-full border-2 px-7 py-3 text-[26px] font-bold transition-colors",
+      active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary/60 text-foreground hover:bg-secondary");
+  const ids = filled.map((_, i) => i);
+  const size = mode !== "series" && n > 3 ? 50 : 64;
   const totalP = c.bulbs.reduce((a, b) => a + b.p, 0);
+  const sockProps = { size, onGrab: grab, onTap: tap };
+  const stop = (e: React.TouchEvent) => e.stopPropagation();
+  const hint = !on && loose === 0 ? "Բոլոր լամպերը տեղում են․ միացրու անջատիչը" : loose > 0 ? "Բռնիր լամպը դարակից և քաշիր դատարկ վարդակի վրա" : "Լամպը հանելու համար քաշիր այն դարակ կամ սեղմիր վրան";
+
   return (
     <SlideLayout>
-      <div className="absolute inset-x-[100px] top-[70px]">
+      <div ref={boxRef} className="absolute inset-x-[100px] top-[70px]" onTouchStart={stop} onTouchEnd={stop}>
         <Kicker tone="led"><Gamepad2 className="h-6 w-6" /> Լաբորատորիա</Kicker>
         <h2 className="slide-title a-rise mt-4" style={delay(120)}>Հավաքիր <span className="text-gradient-energy">շղթան</span></h2>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <button className={btn(mode === "series")} onClick={() => choose("series")}>Հաջորդաբար</button>
           <button className={btn(mode === "parallel")} onClick={() => choose("parallel")}>Զուգահեռ</button>
           <button className={btn(mode === "mixed")} onClick={() => choose("mixed")}>Խառը</button>
-          <span className="mx-3 text-[24px] text-muted-foreground">Լամպեր՝</span>
-          {[2, 3, 4].map((n) => (
-            <button key={n} disabled={mode === "mixed" && n < 3} className={cn(btn(broken.length === n), "disabled:opacity-30")} onClick={() => setBroken(Array(n).fill(false))}>{n}</button>
+          <span className="mx-3 text-[24px] font-semibold text-muted-foreground">Լամպեր՝</span>
+          {[2, 3, 4].map((k) => (
+            <button key={k} disabled={mode === "mixed" && k < 3} className={cn(btn(n === k), "disabled:opacity-30")} onClick={() => setCount(k)}>{k}</button>
           ))}
-          <button className={btn(false)} onClick={() => setBroken(broken.map(() => false))} aria-label="Վերականգնել"><RotateCcw className="h-7 w-7" /></button>
+          <button className={btn(false)} onClick={() => setCount(n)} aria-label="Վերականգնել"><RotateCcw className="h-7 w-7" /></button>
         </div>
 
-        <div className="glass-card mt-6 flex h-[460px] items-center justify-center gap-0 rounded-[36px] px-10">
+        <div className="glass-card mt-6 flex h-[470px] items-center justify-center rounded-[36px] px-8">
           <Battery />
-          <Wire len={50} />
+          <Wire len={30} amps={c.i} />
+          <KnifeSwitch on={on} onToggle={() => setOn((x) => !x)} />
+          <Wire len={30} amps={c.i} />
           {mode === "series" && ids.map((i) => (
             <div key={i} className="flex items-center">
-              <BulbCell idx={i} s={c.bulbs[i]!} broken={!!broken[i]} onToggle={() => toggle(i)} size={size} />
-              <Wire len={30} />
+              <Socket idx={i} s={c.bulbs[i]!} has={!!filled[i]} target={target === i} {...sockProps} />
+              <Wire len={24} amps={c.i} />
             </div>
           ))}
-          {mode === "parallel" && <ParallelGroup ids={ids} c={c} broken={broken} toggle={toggle} size={size} />}
+          {mode === "parallel" && <ParallelGroup ids={ids} c={c} filled={filled} target={target} {...sockProps} />}
           {mode === "mixed" && (
             <>
-              <BulbCell idx={0} s={c.bulbs[0]!} broken={!!broken[0]} onToggle={() => toggle(0)} size={size} />
-              <Wire len={30} />
-              <ParallelGroup ids={ids.slice(1)} c={c} broken={broken} toggle={toggle} size={size} />
+              <Socket idx={0} s={c.bulbs[0]!} has={!!filled[0]} target={target === 0} {...sockProps} />
+              <Wire len={24} amps={c.i} />
+              <ParallelGroup ids={ids.slice(1)} c={c} filled={filled} target={target} {...sockProps} />
             </>
           )}
-          <Wire len={50} />
-          <span className="text-[26px] text-muted-foreground">↩</span>
+          <Wire len={30} amps={c.i} />
+          <span className="text-[30px] font-bold text-muted-foreground">↩</span>
         </div>
 
-        <div className="mt-6 grid grid-cols-4 gap-6 text-[26px]">
-          {[["R ընդհ.", `${fmt(c.r)} Օմ`], ["I ընդհ.", `${fmt(c.i)} Ա`], ["P ընդհ.", `${fmt(totalP, 1)} Վտ`], ["Մեկ լամպ", `${BULB_R} Օմ`]].map(([k, v]) => (
+        <div className="mt-6 grid grid-cols-[1fr_1fr_1fr_1.4fr] gap-6 text-[26px]">
+          {[["R ընդհ.", `${fmt(c.r)} Օմ`], ["I ընդհ.", `${fmt(c.i)} Ա`], ["P ընդհ.", `${fmt(totalP, 1)} Վտ`]].map(([k, v]) => (
             <div key={k} className="glass-card rounded-[20px] px-6 py-3">
-              <div className="text-muted-foreground">{k}</div>
+              <div className="font-semibold text-muted-foreground">{k}</div>
               <div className="slide-num font-bold text-primary">{v}</div>
             </div>
           ))}
+          <div className="glass-card flex items-center gap-4 rounded-[20px] px-5 py-2" aria-label="Լամպերի դարակ">
+            <span className="font-semibold text-muted-foreground">Դարակ</span>
+            {loose === 0 && <span className="text-[22px] text-muted-foreground">դատարկ է</span>}
+            {Array.from({ length: loose }, (_, k) => (
+              <button key={k} aria-label="Վերցնել լամպը" onPointerDown={(e) => grab(e, "tray")}
+                className={cn("bob touch-none cursor-grab select-none", drag?.from === "tray" && k === loose - 1 && "opacity-30")} style={{ animationDelay: `${k * 0.3}s` }}>
+                <Bulb level={0} size={40} />
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="mt-4 flex items-center gap-3 text-[24px] text-muted-foreground">
-          <Lightbulb className="h-7 w-7 text-led" /> Սեղմիր լամպին՝ հանելու կամ նորից պտուտակելու համար
+        <div className="mt-4 flex items-center gap-3 text-[24px] font-semibold text-muted-foreground">
+          <Lightbulb className="h-7 w-7 text-led" /> {hint}
         </div>
+
+        {drag && start.current?.moved && (
+          <div className="drag-ghost pointer-events-none absolute z-50" style={{ left: drag.x, top: drag.y }}>
+            <Bulb level={0} size={70} />
+          </div>
+        )}
       </div>
     </SlideLayout>
   );

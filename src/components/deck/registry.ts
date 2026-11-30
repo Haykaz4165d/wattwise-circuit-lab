@@ -5,7 +5,8 @@ import { PollSlide } from "./slides-d";
 import { BulbGameSlide, CircuitsSlide } from "./slides-e";
 import { ConclusionSlide, DeliverablesSlide, TableSlide, Team3Slide, ThanksSlide } from "./slides-c";
 
-export type SlideDef = { id: string; title: string; Component: ComponentType };
+/** `interactive`: the slide handles its own clicks and drags, so the player drops its edge click zones. */
+export type SlideDef = { id: string; title: string; Component: ComponentType; interactive?: boolean };
 
 export const slides: SlideDef[] = [
   { id: "title", title: "Էներգաարդյունավետության հետազոտություն", Component: TitleSlide },
@@ -21,7 +22,7 @@ export const slides: SlideDef[] = [
   { id: "team2", title: "Թիմ 2 · Standby", Component: Team2Slide },
   { id: "light", title: "Լուսավորության ֆիզիկա", Component: LightPhysicsSlide },
   { id: "circuits", title: "Հաջորդաբար և զուգահեռ միացում", Component: CircuitsSlide },
-  { id: "bulbgame", title: "Լաբորատորիա · Հավաքիր շղթան", Component: BulbGameSlide },
+  { id: "bulbgame", title: "Լաբորատորիա · Հավաքիր շղթան", Component: BulbGameSlide, interactive: true },
   { id: "team3", title: "Թիմ 3 · LED", Component: Team3Slide },
   { id: "table", title: "Հաշվարկային աղյուսակ", Component: TableSlide },
   { id: "deliverables", title: "Վերջնարդյունքներ", Component: DeliverablesSlide },

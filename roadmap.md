@@ -5,3 +5,5 @@
 - [x] Audience poll: QR code slide, /vote page (5 questions × 4 answers), saved votes, live percentages
 - [x] Slide: series vs parallel connections
 - [x] Slide: interactive bulb game (user toggles series/parallel)
+- [x] Projector-safe colours on every slide (projector mode, on by default)
+- [x] Bulb game: drag bulbs into sockets + knife switch with current flow

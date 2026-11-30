@@ -109,7 +109,7 @@ const backdropBox: Record<BackdropArea, string> = {
   top: "inset-x-0 top-0 h-[660px]",
 };
 const backdropOverlay: Record<BackdropArea, string> = {
-  full: "bg-background/70",
+  full: "bg-background/80",
   right: "bg-background/35",
   left: "bg-background/30",
   top: "bg-background/50",
@@ -130,7 +130,7 @@ export function Backdrop({ src, alt, area = "full", overlay }: { src: string; al
       style={{ maskImage: backdropMask[area], WebkitMaskImage: backdropMask[area] }}
     >
       <img src={src} alt={alt} width={1600} height={912} className="ken-burns parallax-back h-full w-full object-cover" />
-      <div className={cn("absolute inset-0", overlay ?? backdropOverlay[area])} />
+      <div className={cn("backdrop-overlay absolute inset-0", overlay ?? backdropOverlay[area])} />
       {area === "full" && <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/60" />}
     </div>
   );

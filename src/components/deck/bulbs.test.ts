@@ -21,3 +21,20 @@ describe("circuit lab (12 V, 6 Ω bulbs)", () => {
     expect(solveCircuit("mixed", [true, false, false]).i).toBe(0);
   });
 });
+
+import { labCircuit } from "./slides-e";
+describe("circuit lab with sockets and switch", () => {
+  it("open switch: no current even with every bulb in place", () => {
+    expect(labCircuit("parallel", [true, true, true], false).i).toBe(0);
+  });
+  it("closed switch, 2 bulbs in series: 1 A", () => {
+    expect(labCircuit("series", [true, true], true).i).toBe(1);
+  });
+  it("closed switch, series with an empty socket: no current", () => {
+    expect(labCircuit("series", [true, false, true], true).i).toBe(0);
+  });
+  it("closed switch, parallel with one empty socket: other two still 2 A each", () => {
+    const c = labCircuit("parallel", [true, false, true], true);
+    expect(c.i).toBe(4); expect(c.bulbs[1]!.i).toBe(0);
+  });
+});

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, LayoutGrid, Maximize, Minimize, NotebookPen, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, LayoutGrid, Maximize, Minimize, NotebookPen, Projector, X } from "lucide-react";
 import { NotesPanel } from "@/components/deck/NotesPanel";
 import { slides } from "@/components/deck/registry";
 import { ScaledSlide } from "@/components/deck/ScaledSlide";
@@ -36,6 +36,18 @@ function Deck() {
   const [fs, setFs] = useState(false);
   const [idle, setIdle] = useState(false);
   const [notes, setNotes] = useState(true);
+  const [projector, setProjector] = useState(true);
+  useEffect(() => {
+    if (localStorage.getItem("deck:projector") !== "off") setProjector(true);
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("projector", projector);
+  }, [projector]);
+  const toggleProjector = () =>
+    setProjector((p) => {
+      localStorage.setItem("deck:projector", p ? "off" : "on");
+      return !p;
+    });
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -72,6 +84,7 @@ function Deck() {
       else if (e.key === "End") go(total - 1);
       else if (e.key.toLowerCase() === "g") setGrid((g) => !g);
       else if (e.key.toLowerCase() === "n") toggleNotes();
+      else if (e.key.toLowerCase() === "p") toggleProjector();
       else if (e.key.toLowerCase() === "f" || e.key === "F5") {
         e.preventDefault();
         toggleFs();
@@ -148,8 +161,12 @@ function Deck() {
               <Component />
             </ScaledSlide>
           </DeckStage>
-          <button aria-label="Նախորդ սլայդ" onClick={() => go(index - 1)} className="absolute inset-y-0 left-0 w-1/5 cursor-w-resize" />
-          <button aria-label="Հաջորդ սլայդ" onClick={() => go(index + 1)} className="absolute inset-y-0 right-0 w-1/5 cursor-e-resize" />
+          {!current.interactive && (
+            <>
+              <button aria-label="Նախորդ սլայդ" onClick={() => go(index - 1)} className="absolute inset-y-0 left-0 w-1/5 cursor-w-resize" />
+              <button aria-label="Հաջորդ սլայդ" onClick={() => go(index + 1)} className="absolute inset-y-0 right-0 w-1/5 cursor-e-resize" />
+            </>
+          )}
         </div>
       </main>
 
@@ -182,6 +199,9 @@ function Deck() {
           </CtrlButton>
         </div>
         <div className="flex items-center gap-1 sm:gap-2">
+          <CtrlButton label="Պրոյեկտորի ռեժիմ (P)" onClick={toggleProjector} active={projector}>
+            <Projector className="h-5 w-5" />
+          </CtrlButton>
           <CtrlButton label="Խոսքի նշումներ (N)" onClick={toggleNotes} active={notes}>
             <NotebookPen className="h-5 w-5" />
           </CtrlButton>
