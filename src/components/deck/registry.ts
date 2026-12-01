@@ -3,6 +3,7 @@ import { FormulasSlide, GoalSlide, QuestionSlide, TasksSlide, TeamsSlide, TitleS
 import { LightPhysicsSlide, ParadoxSlide, PhantomSlide, Team1Slide, Team2Slide, TimelineSlide } from "./slides-b";
 import { PollSlide } from "./slides-d";
 import { BulbGameSlide, CircuitsSlide } from "./slides-e";
+import { LedPhysicsDetailSlide } from "./slides-led";
 import { ConclusionSlide, DeliverablesSlide, TableSlide, Team3Slide, ThanksSlide } from "./slides-c";
 
 /** `interactive`: the slide handles its own clicks and drags, so the player drops its edge click zones. */
@@ -21,6 +22,7 @@ export const slides: SlideDef[] = [
   { id: "phantom", title: "Թաքնված էներգասպառում", Component: PhantomSlide },
   { id: "team2", title: "Թիմ 2 · Standby", Component: Team2Slide },
   { id: "light", title: "Լուսավորության ֆիզիկա", Component: LightPhysicsSlide },
+  { id: "led-physics", title: "LED լամպերի աշխատանքի ֆիզիկական սկզբունքը", Component: LedPhysicsDetailSlide },
   { id: "circuits", title: "Հաջորդաբար և զուգահեռ միացում", Component: CircuitsSlide },
   { id: "bulbgame", title: "Լաբորատորիա · Հավաքիր շղթան", Component: BulbGameSlide, interactive: true },
   { id: "team3", title: "Թիմ 3 · LED", Component: Team3Slide },
