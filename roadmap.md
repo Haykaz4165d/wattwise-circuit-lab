@@ -7,3 +7,6 @@
 - [x] Slide: interactive bulb game (user toggles series/parallel)
 - [x] Projector-safe colours on every slide (projector mode, on by default)
 - [x] Bulb game: drag bulbs into sockets + knife switch with current flow
+
+- [ ] Fix washed-out colours from latest projector photo while preserving original palette
+- [ ] Verify Vercel redeployment status

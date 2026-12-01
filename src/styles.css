@@ -405,7 +405,7 @@
 
 /* ---------- Projector mode (html.projector) ----------
    Projectors wash out dark, low-contrast palettes: blacks turn grey and pale tints vanish.
-   This mode switches to a bright canvas with deep, saturated inks and no translucent haze. */
+   Keep the original dark palette and strengthen contrast without translucent haze. */
 html.projector {
   /* Same "electric night" colours, just pushed for contrast: brighter text, bolder accents, firmer edges. */
   --foreground: oklch(0.99 0.008 90);

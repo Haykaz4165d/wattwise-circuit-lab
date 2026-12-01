@@ -8,8 +8,13 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { legacyCssColors } from "./src/lib/legacy-css-colors";
 
 export default defineConfig({
+  vite: {
+    build: { cssTarget: "chrome109" },
+    css: { postcss: { plugins: [legacyCssColors()] } },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

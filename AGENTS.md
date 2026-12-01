@@ -38,3 +38,4 @@ use the editor.
 - Projector mode is `html.projector` (toggled with P in the player, on by default, saved in localStorage `deck:projector`); it keeps the same dark palette and only raises contrast (brighter text, darker photo overlays, no haze). Why: classroom projectors wash out the dark palette, so slides must stay token-driven to switch cleanly.
 - Slides that handle their own clicks/drags set `interactive: true` in registry.ts; the player then drops its edge click zones. Why: those zones sit above the slide and would swallow drags.
 - Uploaded educational diagrams use asset pointers and dedicated slides beside their related topic. Why: the original diagram remains uncropped and readable without crowding existing content.
+- Process deck CSS through the legacy colour adapter, preserving token channels and theme switching in sRGB. Why: the classroom's Windows 7 Chrome 109 cannot render OKLCH or colour-mix and otherwise loses the dark palette entirely.
